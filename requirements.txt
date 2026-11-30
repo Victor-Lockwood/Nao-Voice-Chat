@@ -1,0 +1,17 @@
+langchain
+langchain-ollama
+langchain-core
+qi
+paramiko
+openai-whisper
+silero-vad
+soundfile
+torch
+numpy
+nltk
+pandas
+torchvision
+scikit-learn
+scipy
+datasets
+RealtimeSTT[recommended]
