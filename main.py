@@ -5,11 +5,25 @@ import whisper
 import os
 import sys
 import time
+import queue
+import threading
+from RealtimeSTT import AudioToTextRecorder
 
 import file_helpers
 import robot
 import rag
 import llm_helper
+
+def feed_loop(audio_queue, recorder, stop_event, wait_event):
+    """Move audio from the NAO queue into RealtimeSTT, each chunk once."""
+    while not stop_event.is_set():
+        try:
+            chunk = audio_queue.get(timeout=0.5)
+        except queue.Empty:
+            continue
+        if not wait_event.is_set():
+            recorder.feed_audio(chunk, original_sample_rate=16000)
+
 
 def main(robot_ip, robot_port, robot_password):
 
@@ -17,20 +31,40 @@ def main(robot_ip, robot_port, robot_password):
     rag_model = rag.Rag()
     llm = llm_helper.LLM()
     llm.add_system_message()
-    whisper_model = whisper.load_model("small")
+    # whisper_model = whisper.load_model("small")
+
+    recorder = AudioToTextRecorder(
+        use_microphone=False,
+        realtime_model_type="tiny.en",
+        model="small.en",
+        spinner=False,
+    )
+
+    stop_event = threading.Event()
+    wait_event = threading.Event()
+    feeder = threading.Thread(
+        target=feed_loop,
+        args=(nao.nao_sound_processing.audio_queue, recorder, stop_event, wait_event),
+        daemon=True,
+    )
+    feeder.start()
 
     while True:
-        if not nao.recording_available:
-            time.sleep(1)
-            continue
 
-        local_audio = file_helpers.retrieve_files_from_robot(nao.local_audio, nao.audio_name, "wav", nao.ip,
-                                               nao.password, is_image=False)
+        while True:
+            # Blocks until a full utterance is detected and transcribed
+            user_response = recorder.text()
+            if user_response:
+                wait_event.set()
+                break
 
-        user_response = file_helpers.transcribe_audio(local_audio[0], whisper_model)
         print(f"User response: {user_response}")
-        if "exit" in user_response.lower():
+
+        # Punctuation gets added to the end, chop it off
+        if user_response.lower()[:-1] == "exit":
             nao.exit()
+            stop_event.set()
+            recorder.shutdown()
             sys.stdout.flush()
             sys.stderr.flush()
 
@@ -55,10 +89,13 @@ def main(robot_ip, robot_port, robot_password):
         encoded_img = file_helpers.encode_image(local_file_paths[0])
 
         llm.add_human_message(user_response, image_data=encoded_img)
+        # llm.add_human_message(user_response)
         llm_response = llm.get_llm_response()
 
         if "exit" in llm_response.lower():
             nao.exit()
+            stop_event.set()
+            recorder.shutdown()
             sys.stdout.flush()
             sys.stderr.flush()
 
@@ -69,7 +106,7 @@ def main(robot_ip, robot_port, robot_password):
 
         print(f"LLM: {llm_response}")
         nao.talk(llm_response)
-        nao.recording_available = False
+        wait_event.clear()
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

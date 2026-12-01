@@ -14,4 +14,6 @@ torchvision
 scikit-learn
 scipy
 datasets
-RealtimeSTT[recommended]
+RealtimeSTT[recommended,faster-whisper]
+nvidia-cublas-cu12
+nvidia-cudnn-cu12
