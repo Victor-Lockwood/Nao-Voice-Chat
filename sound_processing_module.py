@@ -40,8 +40,8 @@ class SoundProcessingModule(object):
 
     def processRemote(self, n_channels, c_samples_by_channel, timestamp, input_buffer):
         """
-        Get the incoming stream from the mic, convert frames into .wav format and check if a voice is detected.
         This is not called by you, this is called from qi automatically when the service is subscribed to.
+        Just put the mic bytes into the queue.
         :param n_channels: Number of audio channels.  Should be 1.
         :param c_samples_by_channel: Unsure, not documented.
         :param timestamp: Unsure, not documented.
