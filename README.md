@@ -19,5 +19,5 @@ You will need to install RealtimeSTT manually.  Do so with pip using the recomme
 - gcc error - You likely don't have GCC installed.  Install it with `sudo apt install build-essential`
 - PyAudio installation errors - make sure the underlying libraries PyAudio uses are installed.
 
-References:
+## References
 Kang, H., Ben Moussa, M., & Thalmann, N. M. (2024). Nadine: A large language model‐driven intelligent social robot with affective capabilities and human‐like memory. Computer animation and virtual worlds, 35(4), e2290.
